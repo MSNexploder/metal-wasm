@@ -22,10 +22,10 @@ objc2-metal = { version = "0.3.2", default-features = false, features = [
     "MTLCommandQueue", "MTLComputeCommandEncoder", "MTLComputePipeline", "MTLDevice",
     "MTLLibrary", "MTLResource", "MTLTypes", "objc2-core-foundation",
 ] }
-wasmparser = { version = "0.263", default-features = false, features = ["std", "validate", "features", "simd"] }
+wasmparser = { version = "0.264", default-features = false, features = ["std", "validate", "features", "simd"] }
 
 [dev-dependencies]
 wasmi = { version = "2.0.6", default-features = false, features = ["stable", "std", "validate"] }
-wasmtime = { version = "51.0.2", default-features = false, features = ["cranelift", "runtime", "std", "gc", "gc-drc"] }
-wast = "263"
-wat = "1.263.0"
+wasmtime = { version = "52.0.0", default-features = false, features = ["cranelift", "runtime", "std", "gc", "gc-drc"] }
+wast = "264"
+wat = "1.264.0"

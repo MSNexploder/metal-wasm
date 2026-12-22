@@ -583,14 +583,11 @@ fn external_handles_survive_tables_globals_bulk_operations_and_results() {
         wasmtime::Val::I32(0),
     ];
     function
-        .call(
-            &mut store,
-            &[wasmtime::Val::ExternRef(Some(external))],
-            &mut results,
-        )
+        .call(&mut store, &[external.into()], &mut results)
         .unwrap();
+    wasmtime::Val::ensure_all_rooted(&mut store, &mut results).unwrap();
     for result in &results[..2] {
-        let reference = result.externref().unwrap().unwrap();
+        let reference = result.externref().unwrap().unwrap().as_rooted().unwrap();
         assert_eq!(
             reference
                 .data(&store)
@@ -1034,7 +1031,7 @@ fn public_exception_input_and_output_match_wasmtime() {
         &tag,
         &[
             wasmtime::Val::I64(0xfedc_ba98_7654_3210u64 as i64),
-            wasmtime::Val::ExternRef(Some(external)),
+            external.into(),
         ],
     )
     .unwrap();
@@ -1045,14 +1042,16 @@ fn public_exception_input_and_output_match_wasmtime() {
         wasmtime::Val::ExnRef(None),
     ];
     function
-        .call(
-            &mut store,
-            &[wasmtime::Val::ExnRef(Some(exception))],
-            &mut results,
-        )
+        .call(&mut store, &[exception.into()], &mut results)
         .unwrap();
+    wasmtime::Val::ensure_all_rooted(&mut store, &mut results).unwrap();
     assert_eq!(results[0].i64().unwrap() as u64, 0xfedc_ba98_7654_3210);
-    let external = results[1].externref().unwrap().unwrap();
+    let external = results[1]
+        .externref()
+        .unwrap()
+        .unwrap()
+        .as_rooted()
+        .unwrap();
     assert_eq!(
         external
             .data(&store)
@@ -1061,13 +1060,18 @@ fn public_exception_input_and_output_match_wasmtime() {
             .downcast_ref::<u32>(),
         Some(&123)
     );
-    let returned = results[2].exnref().unwrap().unwrap();
+    let returned = results[2].exnref().unwrap().unwrap().as_rooted().unwrap();
     assert_eq!(
         returned.field(&mut store, 0).unwrap().i64(),
         results[0].i64()
     );
     let field = returned.field(&mut store, 1).unwrap();
-    let field = field.externref().unwrap().unwrap();
+    let field = field
+        .externref()
+        .unwrap()
+        .unwrap()
+        .to_rooted(&mut store)
+        .unwrap();
     assert_eq!(
         field.data(&store).unwrap().unwrap().downcast_ref::<u32>(),
         Some(&123)

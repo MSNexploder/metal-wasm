@@ -8,9 +8,7 @@ fn wide_results_match_rust_and_wasmtime_across_lanes() {
         panic!("expected operation module");
     };
     let wasm = module.encode().unwrap();
-    let mut config = wasmtime::Config::new();
-    config.wasm_wide_arithmetic(true);
-    let engine = wasmtime::Engine::new(&config).unwrap();
+    let engine = wasmtime::Engine::default();
     let module = wasmtime::Module::new(&engine, &wasm).unwrap();
     let mut store = wasmtime::Store::new(&engine, ());
     let instance = wasmtime::Instance::new(&mut store, &module, &[]).unwrap();

@@ -354,9 +354,7 @@ fn compare_compute(control: bool) -> Result<()> {
 
 fn suite_wasmtime_engine() -> Result<wasmtime::Engine> {
     let mut config = wasmtime::Config::new();
-    config
-        .wasm_wide_arithmetic(true)
-        .wasm_custom_page_sizes(true);
+    config.wasm_custom_page_sizes(true);
     Ok(wasmtime::Engine::new(&config)?)
 }
 

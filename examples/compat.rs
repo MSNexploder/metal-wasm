@@ -59,9 +59,7 @@ fn check_invocations(wasm: &[u8], export: &str, inputs: &[u32]) -> Result<(), Bo
     };
 
     let mut config = wasmtime::Config::new();
-    config
-        .wasm_wide_arithmetic(true)
-        .wasm_custom_page_sizes(true);
+    config.wasm_custom_page_sizes(true);
     let engine = wasmtime::Engine::new(&config)?;
     let module = wasmtime::Module::new(&engine, wasm)?;
     let mut first_failure = None;
