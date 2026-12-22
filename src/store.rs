@@ -759,7 +759,7 @@ impl Store {
         fail_fast: bool,
     ) -> Result<(Buffer, Option<Duration>, Option<Buffer>), Error> {
         self.check()?;
-        let fast = kernel.params == [ValType::I32] && kernel.results == [ValType::I32];
+        let fast = kernel.has_i32_signature();
         match inputs {
             CallInputs::I32(_) if !fast => {
                 return Err(Error::Unsupported(
@@ -907,34 +907,29 @@ impl Store {
         fail_fast: bool,
     ) -> Result<Vec<LaneResult>, Error> {
         let (output, _, traps) = self.dispatch_call(kernel, CallInputs::Rows(inputs), fail_fast)?;
-        let fast = kernel.params == [ValType::I32] && kernel.results == [ValType::I32];
+        let fast = kernel.has_i32_signature();
         let result_words: usize = kernel.results.iter().map(|t| value_words(*t)).sum();
-        let mut rows = Vec::new();
+        let mut rows = Vec::with_capacity(self.lanes);
+        let data = output.contents().as_ptr();
         for lane in 0..self.lanes {
             if let Some(error) = lane_failure(&traps, lane) {
                 rows.push(Err(error));
                 continue;
             }
-            let mut row = Vec::new();
-            let mut offset = 0;
+            // Dispatch completed. Only successful lanes have initialized results.
+            if fast {
+                let bits = unsafe { *data.cast::<u32>().add(lane) };
+                rows.push(Ok(vec![Value::I32(bits)]));
+                continue;
+            }
+            let mut row = Vec::with_capacity(kernel.results.len());
+            let mut offset = lane * result_words;
             for &ty in &kernel.results {
-                let words = if fast {
-                    vec![unsafe { *output.contents().as_ptr().cast::<u32>().add(lane) } as u64]
-                } else {
-                    unsafe {
-                        std::slice::from_raw_parts(
-                            output
-                                .contents()
-                                .as_ptr()
-                                .cast::<u64>()
-                                .add(lane * result_words + offset),
-                            value_words(ty),
-                        )
-                        .to_vec()
-                    }
-                };
-                row.push(self.decode(ty, &words, lane)?);
-                offset += value_words(ty);
+                let width = value_words(ty);
+                let words =
+                    unsafe { std::slice::from_raw_parts(data.cast::<u64>().add(offset), width) };
+                row.push(self.decode(ty, words, lane)?);
+                offset += width;
             }
             rows.push(Ok(row));
         }

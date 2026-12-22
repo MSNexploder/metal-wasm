@@ -1023,6 +1023,10 @@ impl Kernel {
         Ok(())
     }
 
+    fn has_i32_signature(&self) -> bool {
+        self.params == [ValType::I32] && self.results == [ValType::I32]
+    }
+
     /// Run one independent invocation for each input. Values are raw i32 bit patterns.
     pub fn run(&self, inputs: &[u32]) -> Result<Vec<u32>, Error> {
         self.run_timed(inputs).map(|(output, _)| output)
@@ -1032,7 +1036,7 @@ impl Kernel {
     /// Large batches use multiple dispatches. This excludes host-side buffer
     /// copies and command submission.
     pub fn run_timed(&self, inputs: &[u32]) -> Result<(Vec<u32>, Option<Duration>), Error> {
-        if self.params != [ValType::I32] || self.results != [ValType::I32] {
+        if !self.has_i32_signature() {
             return Err(Error::Unsupported(
                 "run requires type (param i32) (result i32); use run_values".into(),
             ));
@@ -1394,12 +1398,8 @@ impl Kernel {
         if inputs.is_empty() {
             return Ok((Vec::new(), Vec::new()));
         }
-        if fail_fast
-            && capture.is_none()
-            && memory_input.is_none()
-            && self.params == [ValType::I32]
-            && self.results == [ValType::I32]
-        {
+        let fast_i32 = self.has_i32_signature();
+        if fail_fast && capture.is_none() && memory_input.is_none() && fast_i32 {
             let flat: Vec<_> = inputs
                 .iter()
                 .map(|row| match row[0] {
@@ -1415,7 +1415,6 @@ impl Kernel {
                 Vec::new(),
             ));
         }
-        let fast_i32 = self.params == [ValType::I32] && self.results == [ValType::I32];
         let word_size = if fast_i32 {
             size_of::<u32>()
         } else {

@@ -395,3 +395,27 @@ fn mixed_outcomes_decode_only_successful_reference_rows() {
             .unwrap();
     }
 }
+
+#[test]
+fn mixed_width_results_preserve_word_and_lane_offsets() {
+    let wasm = wat::parse_str(
+        r#"(module (func (export "echo") (param i32 v128 i64) (result i32 v128 i64)
+            local.get 0 local.get 1 local.get 2))"#,
+    )
+    .unwrap();
+    let mut store = Store::new(2).unwrap();
+    let instance = store.instantiate(&wasm, &[]).unwrap();
+    let inputs = [
+        vec![
+            Value::I32(1),
+            Value::V128(42_u128.to_le_bytes()),
+            Value::I64(u64::MAX),
+        ],
+        vec![
+            Value::I32(2),
+            Value::V128((1_u128 << 100).to_le_bytes()),
+            Value::I64(3),
+        ],
+    ];
+    assert_eq!(store.call(instance, "echo", &inputs).unwrap(), inputs);
+}
