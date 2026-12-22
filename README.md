@@ -232,16 +232,16 @@ handles, retained graphs, and cyclic record reclamation.
 
 ## Performance comparison
 
-On an M1 Max, the flat `Store::call_i32` path reduced the persistent-state
-benchmark from **28.05 ms to 8.38 ms** at 10,000 lanes and 16 calls per lane
-(**3.35× faster**). In a separate warmed scalar probe at 10,000 lanes, median
-call time fell from **1.502 ms to 0.295 ms**, and Rust allocation and reallocation
-calls per Store call fell from **40,045 to 5**. Both measurements use the
-end-to-end Metal API on the same Mac.
-[November 2026 results, methodology, and raw data](BENCHMARKS.md#store-scalar-calls-on-2026-11-24).
+On an Apple M1 Max, removing temporary result allocations changed median
+`Store::call` time for 10,000 mixed-width rows from **2.660 ms to 1.641 ms**.
+The [December 2026 measurements](BENCHMARKS.md#store-result-decoding-on-2026-12-22)
+compare both implementations with the same compiler and dependencies.
 
-The [October 2026 full suite](BENCHMARKS.md#full-suite-on-2026-10-01) covers
-89 rows across 21 workloads, with Metal total and GPU command times and CPU comparisons.
+The [full suite](BENCHMARKS.md#full-suite-on-2026-12-22) covers 89 measurements
+across 21 workloads. At 10,000 lanes, 16 persistent calls per lane took
+**9.93 ms** on Metal, **34.62 ms** in Wasmtime and **7.97 ms** in native Rust.
+The [November scalar comparison](BENCHMARKS.md#store-scalar-calls-on-2026-11-24)
+covers the earlier `Store::call_i32` optimization.
 
 Run `cargo run --release --example compare -- --wide-arithmetic` or
 `--byte-pages` for the new feature workloads. Both also run in `--suite`.
